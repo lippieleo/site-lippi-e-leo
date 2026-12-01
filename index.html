@@ -69,9 +69,10 @@ header>.header-brand img{width:clamp(105px,12vw,165px);height:auto}
 @media(prefers-reduced-motion:reduce){.hero-stage>.project{transition:none!important}}
 </style><style id="llAgendaIndividualReveal">
 /* Only the agenda rows: no changes to header, opening, layout or data source. */
-#llAgendaRows .show.reveal{opacity:0;transform:translate3d(0,46px,0);transition:opacity .85s ease,transform 1s cubic-bezier(.16,1,.3,1);transition-delay:var(--agenda-enter-delay,0ms)}
-#llAgendaRows .show.reveal.seen,#llAgendaRows .show.reveal:focus-within{opacity:1;transform:translate3d(0,0,0)}
-@media(prefers-reduced-motion:reduce){#llAgendaRows .show.reveal{opacity:1;transform:none;transition:none}}
+#llAgendaRows .show.agenda-row{opacity:1;transform:none;visibility:visible}
+#llAgendaRows .show.agenda-row.agenda-enter{animation:llAgendaEnter .7s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--agenda-enter-delay,0ms)}
+@keyframes llAgendaEnter{from{transform:translate3d(0,10px,0)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#llAgendaRows .show.agenda-row.agenda-enter{animation:none;transform:none}}
 </style>
 <style id="ll-agenda-stage-background">
 /* Exclusively the approved agenda background: no layout or behavior changes. */
@@ -265,7 +266,7 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const observer='IntersectionObserver' in window&&!reduceMotion.matches?new IntersectionObserver(es=>{
  const entering=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);
- entering.forEach((e,i)=>{e.target.style.setProperty('--agenda-enter-delay',Math.min(i*160,640)+'ms');e.target.classList.add('seen');observer.unobserve(e.target)});
+ entering.forEach((e,i)=>{e.target.style.setProperty('--agenda-enter-delay',Math.min(i*160,640)+'ms');e.target.classList.add('seen','agenda-enter');observer.unobserve(e.target)});
 },{threshold:.22,rootMargin:'0px 0px -12% 0px'}):null;
 const dateText=d=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')).replace(' de ',' ').replace('.','');
 function render(){const month=monthKey();monthLabel.textContent=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
@@ -276,7 +277,7 @@ const openKeys=new Set([...list.querySelectorAll('article')].filter(x=>x.querySe
 const existing=new Set([...list.querySelectorAll('article.seen')].map(x=>x.dataset.eventKey));
 observer?.disconnect();list.replaceChildren();
 if(!selected.length){list.append(el('p','note','Nenhum show anunciado para este mês.'));return}
-selected.forEach((x,i)=>{const key=JSON.stringify([x.date,x.city,x.venue,x.time]);const article=el('article','show reveal');article.dataset.eventKey=key;const main=el('div');main.append(el('b',null,dateText(x.date)),el('b',null,x.city.trim()),el('small',null,x.venue.trim()));
+selected.forEach((x,i)=>{const key=JSON.stringify([x.date,x.city.trim(),x.venue.trim(),(x.time||'').trim()]);const article=el('article','show agenda-row');article.dataset.eventKey=key;const main=el('div');main.append(el('b',null,dateText(x.date)),el('b',null,x.city.trim()),el('small',null,x.venue.trim()));
 const actions=el('div','actions');const ticket=typeof x.tickets==='string'&&/^https:\/\//i.test(x.tickets);const a=el('a','outline',ticket?'Ingressos':'Agenda online');a.href=ticket?x.tickets:BOOK;a.target='_blank';a.rel='noopener noreferrer';
 const p=el('p',null,'Local: '+x.venue.trim()+' • Cidade: '+x.city.trim()+' • Horário: '+(x.time?.trim()||'A confirmar'));p.id='llShowInfo'+i;p.hidden=!openKeys.has(key);
 const b=el('button','outline',p.hidden?'+ Informações':'− Informações');b.type='button';b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',String(!p.hidden));b.onclick=()=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));b.textContent=p.hidden?'+ Informações':'− Informações'};
