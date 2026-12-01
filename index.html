@@ -68,10 +68,15 @@ header>.header-brand img{width:clamp(105px,12vw,165px);height:auto}
 @media(max-width:350px){.header-social{gap:1px}.header-social a{width:18px}.header-social svg{width:15px;height:15px}header>.header-brand img{width:92px}}
 @media(prefers-reduced-motion:reduce){.hero-stage>.project{transition:none!important}}
 </style><style id="llAgendaIndividualReveal">
-/* Only the agenda rows: no changes to header, opening, layout or data source. */
-/* Agenda: visibilidade permanente em ambas as direções, inclusive após sincronização. */
+/* Entrada individual somente na descida; nunca ocultar uma linha por rolagem ou atualização. */
 #llAgendaRows{opacity:1!important;visibility:visible!important}
-#llAgendaRows>article.show{opacity:1!important;visibility:visible!important;transform:none!important;translate:none!important;animation:none!important;transition:none!important;content-visibility:visible!important}
+#llAgendaRows>article.show{opacity:1!important;visibility:visible!important;transform:none;translate:none;content-visibility:visible!important}
+#llAgendaRows>article.show.agenda-descendo{animation:llAgendaDown .72s cubic-bezier(.16,1,.3,1) both}
+@keyframes llAgendaDown{from{transform:translateY(23px);opacity:.48}to{transform:translateY(0);opacity:1}}
+/* A opacidade do cartão permanece 1; a animação aplica o fade aos seus conteúdos. */
+#llAgendaRows>article.show.agenda-descendo>div{animation:llAgendaContents .72s cubic-bezier(.16,1,.3,1) both}
+@keyframes llAgendaContents{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#llAgendaRows>article.show.agenda-descendo,#llAgendaRows>article.show.agenda-descendo>div{animation:none!important;transform:none!important;opacity:1!important}}
 </style>
 <style id="ll-agenda-stage-background">
 /* Exclusively the approved agenda background: no layout or behavior changes. */
@@ -261,7 +266,41 @@ let shows=snapshot,confirmed=false,busy=false,signature='';
 try{const c=JSON.parse(localStorage.getItem(CACHE)||'null');if(Array.isArray(c)&&c.every(valid))shows=c}catch(_){}
 const monthKey=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date());return p.find(x=>x.type==='year').value+'-'+p.find(x=>x.type==='month').value};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
-// Linhas sempre visíveis, sem observador de rolagem.
+// A animação é disparada apenas ao cruzar o limite inferior na descida.
+// As linhas são visíveis por padrão. Na subida, qualquer animação em curso é encerrada.
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let lastScroll=Math.max(0,window.scrollY),raf=0,previousPositions=new Map();
+function measureAgenda(){
+ const h=window.innerHeight||document.documentElement.clientHeight;
+ const limit=h*.95;
+ const rows=[...list.querySelectorAll('article.show')];
+ const y=Math.max(0,window.scrollY),delta=y-lastScroll;
+ const positions=new Map(rows.map(row=>[row,row.getBoundingClientRect().top]));
+ if(delta<0||motion.matches){
+  for(const row of rows)row.classList.remove('agenda-descendo');
+ }else if(delta>0){
+  for(const row of rows){
+   const top=positions.get(row),before=previousPositions.get(row);
+   if(before!==undefined&&before>=limit&&top<limit&&top>=-row.offsetHeight){
+    row.classList.remove('agenda-descendo');
+    void row.offsetWidth;
+    row.classList.add('agenda-descendo');
+   }
+  }
+ }
+ previousPositions=positions;lastScroll=y;
+}
+function scheduleAgendaMotion(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;measureAgenda()})}
+function resetAgendaMotion(){
+ if(raf){cancelAnimationFrame(raf);raf=0}
+ lastScroll=Math.max(0,window.scrollY);
+ previousPositions=new Map([...list.querySelectorAll('article.show')].map(row=>[row,row.getBoundingClientRect().top]));
+}
+window.addEventListener('scroll',scheduleAgendaMotion,{passive:true});
+window.addEventListener('resize',resetAgendaMotion,{passive:true});
+window.addEventListener('pageshow',resetAgendaMotion);
+list.addEventListener('animationend',e=>{if(e.animationName==='llAgendaDown'&&e.target.matches('article.show'))e.target.classList.remove('agenda-descendo')});
+
 const dateText=d=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')).replace(' de ',' ').replace('.','');
 function render(){const month=monthKey();monthLabel.textContent=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
 const selected=shows.filter(x=>x.date.slice(0,7)===month);const next=JSON.stringify([month,selected]);
@@ -269,13 +308,13 @@ status.textContent=confirmed?'':'Última agenda disponível. Confirme as datas c
 if(signature===next)return;signature=next;
 const openKeys=new Set([...list.querySelectorAll('article')].filter(x=>x.querySelector('button[aria-expanded=true]')).map(x=>x.dataset.eventKey));
 list.replaceChildren();
-if(!selected.length){list.append(el('p','note','Nenhum show anunciado para este mês.'));return}
+if(!selected.length){list.append(el('p','note','Nenhum show anunciado para este mês.'));resetAgendaMotion();return}
 selected.forEach((x,i)=>{const key=JSON.stringify([x.date,x.city.trim(),x.venue.trim(),(x.time||'').trim()]);const article=el('article','show agenda-row');article.dataset.eventKey=key;const main=el('div');main.append(el('b',null,dateText(x.date)),el('b',null,x.city.trim()),el('small',null,x.venue.trim()));
 const actions=el('div','actions');const ticket=typeof x.tickets==='string'&&/^https:\/\//i.test(x.tickets);const a=el('a','outline',ticket?'Ingressos':'Agenda online');a.href=ticket?x.tickets:BOOK;a.target='_blank';a.rel='noopener noreferrer';
 const p=el('p',null,'Local: '+x.venue.trim()+' • Cidade: '+x.city.trim()+' • Horário: '+(x.time?.trim()||'A confirmar'));p.id='llShowInfo'+i;p.hidden=!openKeys.has(key);
 const b=el('button','outline',p.hidden?'+ Informações':'− Informações');b.type='button';b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',String(!p.hidden));b.onclick=()=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));b.textContent=p.hidden?'+ Informações':'− Informações'};
 actions.append(a,b);article.append(main,actions,p);list.append(article);
-});}
+});resetAgendaMotion();}
 async function sync(){if(busy)return;busy=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(URL,{cache:'no-store',headers:{apikey:KEY},signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!Array.isArray(data)||!data.every(valid))throw Error('Agenda inválida');shows=data.sort((a,b)=>a.date.localeCompare(b.date));confirmed=true;try{localStorage.setItem(CACHE,JSON.stringify(shows))}catch(_){}render()}catch(_){confirmed=false;render()}finally{busy=false;clearTimeout(timeout)}}
 render();status.textContent='Consultando a agenda oficial…';sync();setInterval(()=>{if(!document.hidden)sync()},30000);setInterval(render,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});window.addEventListener('focus',sync);
 })();
