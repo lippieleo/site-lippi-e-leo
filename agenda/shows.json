@@ -175,5 +175,12 @@
     "city": "Conchal, SP",
     "venue": "Container",
     "time": "19:00"
+  },
+  {
+    "date": "2026-12-31",
+    "city": "Conchal ",
+    "venue": "Container ",
+    "time": "19:00",
+    "notes": "Fechado por 4mil reais "
   }
 ]
