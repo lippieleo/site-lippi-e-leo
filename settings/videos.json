@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "title": "Show completo — Lippi & Léo",
+    "category": "ao-vivo",
+    "video": "/assets-novo-site/show-fullhd.mp4?v=d16136c",
+    "cover": "/assets-ultra-hd/video-poster.webp",
+    "description": "Apresentação ao vivo em Full HD."
+  },
+  {
+    "title": "Cigana • ABCDE • Horizonte Azul",
+    "category": "dvd",
+    "video": "/videos/cigana-abcde-horizonte-azul.mp4",
+    "cover": "/capas/cigana-abcde-horizonte-azul.jpg",
+    "description": "Medley do DVD."
+  },
+  {
+    "title": "Cabo Verde",
+    "category": "prefeitura",
+    "video": "/videos/cabo-verde.mp4",
+    "cover": "/capas/cabo-verde.jpg",
+    "description": "Apresentação ao vivo."
+  },
+  {
+    "title": "Casa Branca",
+    "category": "prefeitura",
+    "video": "/videos/casa-branca.mp4",
+    "cover": "/capas/casa-branca.jpg",
+    "description": "Apresentação ao vivo."
+  },
+  {
+    "title": "Banco do Brasil — Apresentação 1",
+    "category": "corporativo",
+    "video": "/videos/banco-do-brasil-1.mp4",
+    "cover": "/capas/banco-do-brasil-1.jpg",
+    "description": "Evento corporativo."
+  },
+  {
+    "title": "Banco do Brasil — Apresentação 2",
+    "category": "corporativo",
+    "video": "/videos/banco-do-brasil-2.mp4",
+    "cover": "/capas/banco-do-brasil-2.jpg",
+    "description": "Evento corporativo."
+  },
+  {
+    "title": "Casamento",
+    "category": "casamentos",
+    "video": "/videos/video-casamento.mp4",
+    "description": "Uma apresentação especial."
+  }
+]
