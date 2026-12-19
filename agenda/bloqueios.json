@@ -10,5 +10,11 @@
     "end": "2026-12-17",
     "reason": "Formatura JV",
     "status": "bloqueado"
+  },
+  {
+    "start": "2027-01-09",
+    "end": "2027-01-09",
+    "reason": "Bloqueio solicitado pela produção",
+    "status": "bloqueado"
   }
 ]
